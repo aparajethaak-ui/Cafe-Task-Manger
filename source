@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Window Pass — Café Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood-dark: #5a3c28; --wood: #7a5236; --wood-light: #a8794f;
+    --cream: #f5e9d2; --paper: #fbf3e2; --ticket: #fdf6e9;
+    --ink: #3f3024; --ink-soft: #8a7159; --espresso: #3e2516;
+    --caramel: #c98a4b; --leaf: #7a9b6e; --glow: #ffd89b; --shadow: rgba(50,30,18,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh; font-family: 'Nunito Sans', system-ui, sans-serif; color: var(--ink);
+    background: #20130a; position: relative; overflow-x: hidden;
+  }
+
+  /* ===== soft painted cafe interior ===== */
+  .cafe-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .cafe-art { position: absolute; inset: -60px; filter: blur(11px) saturate(1.18) brightness(1.03); transform: scale(1.1); }
+  .cafe-art svg { width: 100%; height: 100%; display: block; }
+  /* watercolor wash veils over the scene — soft pooled color */
+  .wash { position: fixed; border-radius: 50%; z-index: 1; pointer-events: none; mix-blend-mode: soft-light; filter: blur(40px); }
+  .wash.w1 { width: 60vw; height: 50vh; top: -8%; left: -6%; background: radial-gradient(circle, rgba(255,196,120,0.5), transparent 70%); }
+  .wash.w2 { width: 50vw; height: 46vh; top: 30%; right: -10%; background: radial-gradient(circle, rgba(180,110,70,0.45), transparent 70%); }
+  .wash.w3 { width: 70vw; height: 50vh; bottom: -12%; left: 10%; background: radial-gradient(circle, rgba(90,60,40,0.5), transparent 70%); }
+  .scene-dim { position: fixed; inset: 0; z-index: 1; pointer-events: none; background:
+      radial-gradient(135% 100% at 50% 20%, rgba(255,205,130,0.16), transparent 55%),
+      linear-gradient(180deg, rgba(32,19,10,0.26), rgba(26,15,7,0.58)); }
+  /* paper-fiber texture, gentle */
+  .paper-tex { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='2' seed='8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.6'/%3E%3C/svg%3E"); }
+
+  .motes { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .mote { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,228,176,0.8); filter: blur(0.6px); animation: float linear infinite; }
+  @keyframes float { 0% { transform: translateY(20px); opacity: 0; } 12% { opacity: 0.85; } 88% { opacity: 0.6; } 100% { transform: translateY(-90vh) translateX(28px); opacity: 0; } }
+
+  .orb { position: fixed; border-radius: 50%; filter: blur(6px); z-index: 1; pointer-events: none;
+         background: radial-gradient(circle, rgba(255,222,168,0.9), rgba(255,222,168,0) 70%); }
+  .orb.o1 { width: 120px; height: 120px; top: 11%; left: 13%; animation: bob 9s ease-in-out infinite; }
+  .orb.o2 { width: 76px; height: 76px; top: 19%; right: 30%; animation: bob 11s ease-in-out infinite; animation-delay: -3s; }
+  .orb.o3 { width: 160px; height: 160px; top: 5%; left: 46%; opacity: 0.5; animation: bob 13s ease-in-out infinite; animation-delay: -6s; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+
+  .wrap { position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 36px 22px 96px; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .eyebrow { font-family: 'Caveat', cursive; font-size: 1.7rem; color: var(--glow); text-shadow: 0 2px 12px rgba(0,0,0,0.55); }
+  h1 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.03; color: var(--paper); margin: 2px 0 14px; text-shadow: 0 4px 22px rgba(0,0,0,0.6); }
+  .served-badge { display: inline-flex; align-items: center; gap: 12px; padding: 9px 22px 9px 16px;
+    background: linear-gradient(180deg, rgba(253,243,226,0.16), rgba(253,243,226,0.06)); border: 1px solid rgba(255,216,155,0.4);
+    border-radius: 44px 40px 42px 40px; backdrop-filter: blur(5px); box-shadow: 0 8px 28px -10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2); }
+  .served-badge .ico { width: 34px; height: 38px; }
+  .served-badge .num { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 2.1rem; color: var(--glow); line-height: 1; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+  .served-badge .cap { font-family: 'Caveat', cursive; font-size: 1.2rem; color: rgba(253,243,226,0.92); text-align: left; line-height: 1; }
+  .served-badge .cap small { display: block; font-family: 'Nunito Sans'; font-size: 0.62rem; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.7; }
+
+  .folders { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 14px; align-items: center; justify-content: center; }
+  .folder-tab { font-family: 'Caveat', cursive; font-size: 1.35rem; background: rgba(253,243,226,0.86); color: var(--ink-soft);
+    border: 1px solid rgba(90,60,40,0.25); border-radius: 16px 14px 6px 13px; padding: 5px 15px; cursor: pointer; transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 5px 16px -8px rgba(0,0,0,0.5); }
+  .folder-tab:hover { transform: translateY(-2px) rotate(-0.6deg); color: var(--ink); }
+  .folder-tab.active { background: var(--paper); color: var(--espresso); box-shadow: 0 10px 24px -10px rgba(0,0,0,0.55); }
+  .folder-tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--caramel); filter: blur(0.3px); }
+  .folder-tab.active .dot { background: var(--espresso); }
+  .folder-tab .fcount { font-size: 0.76rem; font-family: 'Nunito Sans'; opacity: 0.7; }
+  .folder-tab .fdel { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 0.9rem; opacity: 0; width: 0; overflow: hidden; transition: opacity 0.15s, width 0.15s; padding: 0; }
+  .folder-tab:hover .fdel, .folder-tab.active .fdel { opacity: 0.5; width: 15px; }
+  .folder-tab .fdel:hover { opacity: 1; color: #c0392b; }
+  .folder-add { font-family: 'Caveat', cursive; font-size: 1.35rem; background: rgba(253,243,226,0.16); color: var(--glow);
+    border: 1px solid rgba(255,216,155,0.45); border-radius: 14px; padding: 5px 13px; cursor: pointer; transition: all 0.18s; }
+  .folder-add:hover { background: rgba(255,216,155,0.18); transform: translateY(-2px); }
+  .folder-tab:focus-visible, .folder-add:focus-visible, .fdel:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+  .stage { display: grid; grid-template-columns: 1fr 0.92fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+
+  /* softened, painted panels — gentle gradients, feathered edges, no hard lines */
+  .window { background: linear-gradient(165deg, var(--wood-light), var(--wood) 60%, var(--wood-dark));
+    border-radius: 26px 24px 28px 22px; padding: 16px; box-shadow: 0 30px 72px -22px rgba(0,0,0,0.72), inset 0 2px 0 rgba(255,255,255,0.26); position: relative; }
+  .window::before { content: ""; position: absolute; inset: 9px; border-radius: 20px; box-shadow: inset 0 0 22px rgba(62,37,22,0.4); pointer-events: none; }
+  .pane { background:
+      radial-gradient(120% 80% at 25% 15%, rgba(255,245,225,0.28), transparent 55%),
+      linear-gradient(180deg, rgba(245,233,210,0.26), rgba(150,100,60,0.13)); border-radius: 18px; padding: 22px 20px;
+    position: relative; overflow: hidden; box-shadow: inset 0 0 80px rgba(0,0,0,0.18); backdrop-filter: blur(2px); }
+  .pane::after { content: ""; position: absolute; top: -40%; left: -12%; width: 60%; height: 180%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,0.08) 46%, rgba(255,255,255,0.16) 50%, transparent 58%); transform: rotate(8deg); pointer-events: none; filter: blur(3px); }
+  .pane-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; position: relative; z-index: 1; }
+  .pane-title { font-family: 'Caveat', cursive; font-size: 2.05rem; color: var(--paper); text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+  .progress-wrap { flex: 1; max-width: 150px; }
+  .progress-track { height: 9px; background: rgba(255,255,255,0.22); border-radius: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--glow), var(--caramel)); border-radius: 8px; transition: width 0.5s cubic-bezier(0.34,1.4,0.64,1); filter: blur(0.4px); }
+
+  .add-row { display: flex; gap: 10px; margin-bottom: 18px; position: relative; z-index: 1; }
+  .add-row input { flex: 1; font-family: 'Nunito Sans'; font-size: 1rem; color: var(--ink); background: rgba(253,246,233,0.92);
+    border: none; border-radius: 14px; padding: 13px 16px; transition: box-shadow 0.2s; box-shadow: inset 0 0 0 1px rgba(90,60,40,0.18); }
+  .add-row input::placeholder { color: var(--ink-soft); opacity: 0.8; }
+  .add-row input:focus { outline: none; box-shadow: inset 0 0 0 1px rgba(122,82,54,0.5), 0 0 0 3px rgba(201,138,75,0.28); }
+  .add-btn { flex: 0 0 auto; font-family: 'Caveat', cursive; font-size: 1.45rem; color: var(--paper);
+    background: linear-gradient(165deg, #54341f, var(--espresso)); border: none; border-radius: 14px; padding: 0 22px; cursor: pointer; transition: transform 0.12s, filter 0.2s; }
+  .add-btn:hover { filter: brightness(1.12); transform: translateY(-1px); } .add-btn:active { transform: translateY(1px); }
+  .add-btn:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+  .counter { margin-top: 18px; position: relative; }
+  .shelf { background: linear-gradient(180deg, var(--wood-light), var(--wood-dark)); border-radius: 14px; padding: 16px 16px 13px; min-height: 100px;
+    box-shadow: 0 16px 32px -14px rgba(0,0,0,0.58), inset 0 3px 0 rgba(255,255,255,0.18); display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .shelf-label { position: absolute; top: -12px; left: 18px; font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--paper);
+    background: var(--espresso); padding: 2px 16px; border-radius: 22px 20px 22px 18px; box-shadow: 0 4px 12px -4px rgba(0,0,0,0.5); }
+  .shelf-empty { font-family: 'Cormorant Garamond', serif; font-style: italic; color: rgba(253,243,226,0.6); font-size: 1.05rem; padding-bottom: 10px; }
+  .cup-done { width: 62px; text-align: center; position: relative; animation: serve 0.55s cubic-bezier(0.34,1.56,0.64,1); }
+  .cup-done .cupwrap { animation: cupbob 4.2s ease-in-out infinite; display: inline-block; }
+  .cup-done:nth-child(2n) .cupwrap { animation-delay: -1.4s; } .cup-done:nth-child(3n) .cupwrap { animation-delay: -2.8s; }
+  @keyframes serve { from { opacity: 0; transform: translateY(-26px) scale(0.7) rotate(-8deg); } to { opacity: 1; transform: none; } }
+  @keyframes cupbob { 0%,100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-4px) rotate(1.2deg); } }
+  .cup-done svg { width: 52px; height: 60px; filter: drop-shadow(0 5px 6px rgba(0,0,0,0.38)); }
+  .cup-done .cap { display: block; font-family: 'Caveat', cursive; font-size: 0.85rem; color: var(--paper); margin-top: 1px; line-height: 1.05; }
+  .cup-done .undo { position: absolute; top: -6px; right: 4px; width: 18px; height: 18px; border-radius: 50%; border: none; background: rgba(0,0,0,0.45); color: #fff; font-size: 0.7rem; cursor: pointer; opacity: 0; transition: opacity 0.15s; line-height: 1; }
+  .cup-done:hover .undo { opacity: 1; } .undo:focus-visible { outline: 2px solid var(--glow); opacity: 1; }
+
+  .board { position: relative; background:
+      radial-gradient(120% 80% at 30% 10%, rgba(190,140,90,0.5), transparent 55%),
+      linear-gradient(170deg, #8a6240, #6b4329); border-radius: 24px 22px 26px 20px; padding: 20px 18px 24px;
+    box-shadow: 0 28px 66px -22px rgba(0,0,0,0.68), inset 0 2px 0 rgba(255,255,255,0.18); min-height: 320px; }
+  .board::before { content: ""; position: absolute; inset: 11px; border-radius: 16px; box-shadow: inset 0 0 0 2px rgba(253,243,226,0.18); pointer-events: none; }
+  .board-title { font-family: 'Caveat', cursive; font-size: 1.75rem; color: var(--paper); text-align: center; margin-bottom: 14px; text-shadow: 0 2px 10px rgba(0,0,0,0.45); position: relative; }
+  .tickets { display: flex; flex-direction: column; gap: 17px; position: relative; min-height: 60px; }
+  .ticket { background: radial-gradient(120% 90% at 20% 0%, #fffdf7, var(--ticket) 70%); border-radius: 7px 5px 8px 4px; padding: 13px 14px 11px; position: relative;
+    box-shadow: 0 10px 24px -9px rgba(0,0,0,0.5); font-family: 'Nunito Sans'; animation: pin 0.42s cubic-bezier(0.34,1.56,0.64,1); }
+  .ticket:nth-child(odd) { transform: rotate(-1.2deg); } .ticket:nth-child(even) { transform: rotate(1deg); } .ticket:nth-child(3n) { transform: rotate(0.4deg); }
+  @keyframes pin { from { opacity: 0; transform: translateY(-16px) rotate(-5deg) scale(0.92); } to { opacity: 1; } }
+  .ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: var(--ticket);
+    -webkit-mask: repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 14px); mask: repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 14px); -webkit-mask-size: 14px 6px; }
+  .ticket .pinhead { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #ff9c7b, #c0392b); box-shadow: 0 4px 7px rgba(0,0,0,0.42); }
+  .ticket .order-no { font-family: 'Caveat', cursive; font-size: 1.1rem; color: var(--caramel); font-weight: 700; }
+  .ticket .drink { font-family: 'Caveat', cursive; font-size: 1.6rem; color: var(--espresso); line-height: 1; margin: 2px 0 7px; display: flex; align-items: center; gap: 8px; }
+  .ticket .drink .mini { width: 28px; height: 32px; flex: 0 0 auto; }
+  .ticket .task-text { font-size: 0.97rem; color: var(--ink); word-break: break-word; border-top: 1px solid rgba(90,60,40,0.18); padding-top: 8px; cursor: text; }
+  .ticket .row2 { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .ticket .ready-btn { font-family: 'Caveat', cursive; font-size: 1.2rem; border: none; color: #fff;
+    background: linear-gradient(165deg, #8fb07f, var(--leaf)); border-radius: 10px; padding: 4px 14px; cursor: pointer; transition: filter 0.18s, transform 0.15s; box-shadow: 0 4px 10px -4px rgba(60,90,50,0.6); }
+  .ticket .ready-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .ticket .del { border: none; background: transparent; color: var(--ink-soft); font-size: 1.05rem; cursor: pointer; opacity: 0.5; padding: 2px 6px; border-radius: 6px; transition: all 0.18s; }
+  .ticket .del:hover { opacity: 1; color: #c0392b; background: rgba(192,57,43,0.1); }
+  .ready-btn:focus-visible, .del:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .label-edit { width: 100%; font-family: 'Nunito Sans'; font-size: 0.97rem; color: var(--ink); background: #fff; border: 1px solid var(--wood); border-radius: 8px; padding: 5px 8px; margin-top: 5px; }
+  .label-edit:focus { outline: none; box-shadow: 0 0 0 3px rgba(201,138,75,0.3); }
+  .empty { text-align: center; padding: 30px 10px; color: rgba(253,243,226,0.85); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.25rem; }
+
+  footer { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: rgba(253,243,226,0.84); position: relative; z-index: 2; }
+  .count { font-family: 'Caveat', cursive; font-size: 1.35rem; color: var(--glow); text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .clear-done { font-size: 0.8rem; background: rgba(253,243,226,0.1); border: none; color: var(--paper); padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.2s; }
+  .clear-done:hover { background: rgba(192,57,43,0.4); }
+  .clear-done:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .note { text-align: center; margin-top: 20px; font-family: 'Caveat', cursive; font-size: 1.25rem; color: var(--glow); opacity: 0.9; text-shadow: 0 2px 8px rgba(0,0,0,0.45); position: relative; z-index: 2; }
+
+  .pomo { position: fixed; right: 22px; bottom: 22px; z-index: 30; width: 222px;
+    background: linear-gradient(170deg, rgba(62,37,22,0.96), rgba(42,24,13,0.96)); border-radius: 22px 20px 24px 18px; padding: 16px 16px 14px;
+    box-shadow: 0 22px 52px -16px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.16); border: 1px solid rgba(255,216,155,0.28); backdrop-filter: blur(6px); transition: transform 0.3s cubic-bezier(0.34,1.4,0.64,1); }
+  .pomo.collapsed { transform: translateY(calc(100% - 46px)); }
+  .pomo-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .pomo-head .ttl { font-family: 'Caveat', cursive; font-size: 1.4rem; color: var(--glow); display: flex; align-items: center; gap: 7px; }
+  .pomo-head .chev { color: rgba(253,243,226,0.7); transition: transform 0.3s; font-size: 0.9rem; }
+  .pomo.collapsed .pomo-head .chev { transform: rotate(180deg); }
+  .pomo-phase { text-align: center; font-family: 'Nunito Sans'; font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; color: rgba(253,243,226,0.65); margin-top: 10px; }
+  .pomo-time { text-align: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 3.1rem; color: var(--paper); line-height: 1; margin: 2px 0 6px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+  .pomo-btns { display: flex; gap: 8px; }
+  .pomo-btns button { flex: 1; font-family: 'Caveat', cursive; font-size: 1.2rem; border: none; border-radius: 12px; padding: 7px 0; cursor: pointer; transition: all 0.16s; }
+  .pomo-start { background: var(--glow); color: var(--espresso); } .pomo-start:hover { filter: brightness(1.07); }
+  .pomo-reset { background: rgba(253,243,226,0.14); color: var(--paper); } .pomo-reset:hover { background: rgba(253,243,226,0.26); }
+  .pomo-btns button:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .pomo-rounds { text-align: center; margin-top: 9px; font-family: 'Caveat', cursive; font-size: 1.1rem; color: rgba(255,216,155,0.85); }
+  .pomo-config { display: flex; justify-content: center; gap: 14px; margin-top: 10px; }
+  .pomo-config label { font-family: 'Caveat', cursive; font-size: 1.05rem; color: rgba(253,243,226,0.78); display: inline-flex; align-items: center; gap: 5px; }
+  .pomo-config input { width: 42px; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 1.15rem; color: var(--glow); text-align: center;
+    background: rgba(253,243,226,0.1); border: 1px solid rgba(255,216,155,0.4); border-radius: 8px; padding: 2px 4px; }
+  .pomo-config input:focus { outline: none; border-color: var(--glow); box-shadow: 0 0 0 2px rgba(255,216,155,0.3); }
+  .pomo-config input::-webkit-outer-spin-button, .pomo-config input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .pomo-config input[type=number] { -moz-appearance: textfield; }
+  @media (max-width: 520px) { .pomo { width: 184px; right: 12px; bottom: 12px; } }
+
+  /* ===== brewed sticky-note popup ===== */
+  .brew-overlay { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(40,24,12,0.45), rgba(20,12,6,0.72)); backdrop-filter: blur(3px); }
+  .brew-overlay.show { display: flex; animation: fadein 0.3s ease; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .brew-note { position: relative; width: min(86vw, 380px); padding: 40px 34px 34px; text-align: center; transform: rotate(-2deg);
+    background: radial-gradient(120% 90% at 25% 8%, #fffdf6, var(--ticket) 70%); border-radius: 10px 7px 11px 6px;
+    box-shadow: 0 30px 70px -18px rgba(0,0,0,0.7); animation: drop 0.55s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-70px) rotate(-9deg) scale(0.8); } to { opacity: 1; transform: rotate(-2deg) scale(1); } }
+  .brew-note::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: var(--ticket);
+    -webkit-mask: repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 18px); mask: repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 18px); -webkit-mask-size: 18px 8px; }
+  .brew-note .tape { position: absolute; top: -16px; left: 50%; transform: translateX(-50%) rotate(-3deg); width: 120px; height: 30px;
+    background: rgba(255,216,155,0.5); box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .brew-note .bigcup { width: 88px; height: 96px; margin: 0 auto 10px; }
+  .brew-note h2 { font-family: 'Caveat', cursive; font-size: 2rem; color: var(--espresso); line-height: 1.05; margin-bottom: 6px; }
+  .brew-note p { font-family: 'Nunito Sans'; font-size: 0.95rem; color: var(--ink-soft); margin-bottom: 18px; }
+  .brew-note button { font-family: 'Caveat', cursive; font-size: 1.4rem; color: var(--paper); background: linear-gradient(165deg, #54341f, var(--espresso));
+    border: none; border-radius: 12px; padding: 9px 30px; cursor: pointer; transition: filter 0.2s, transform 0.12s; }
+  .brew-note button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .brew-note button:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) { .orb,.ticket,.cup-done,.cup-done .cupwrap,.mote,.steam-c,.brew-note { animation: none !important; } .progress-fill,.pomo,.brew-overlay { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="cafe-scene" aria-hidden="true">
+    <div class="cafe-art">
+      <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcb47c"/><stop offset="0.55" stop-color="#b07f52"/><stop offset="1" stop-color="#7a5236"/></linearGradient>
+          <radialGradient id="lamp" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#fff2cf"/><stop offset="0.6" stop-color="#ffcf82"/><stop offset="1" stop-color="#e89a44"/></radialGradient>
+          <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe6b0" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe6b0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a32"/><stop offset="1" stop-color="#31200e"/></linearGradient>
+          <linearGradient id="ctr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a36"/><stop offset="1" stop-color="#58361f"/></linearGradient>
+          <linearGradient id="mach" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2c6cc"/><stop offset="1" stop-color="#8a9099"/></linearGradient>
+        </defs>
+        <rect width="800" height="600" fill="url(#wall)"/>
+        <rect width="420" height="600" fill="#fff2cf" opacity="0.1"/>
+        <rect y="438" width="800" height="162" fill="url(#floor)"/>
+        <rect x="56" y="118" width="300" height="14" rx="7" fill="#5a3c28"/><rect x="56" y="206" width="300" height="14" rx="7" fill="#5a3c28"/>
+        <g>
+          <rect x="78" y="78" width="26" height="40" rx="11" fill="#e7c89a"/><rect x="118" y="72" width="22" height="46" rx="10" fill="#caa06a"/>
+          <rect x="158" y="82" width="30" height="36" rx="12" fill="#f0d9b0"/><rect x="206" y="76" width="24" height="42" rx="11" fill="#d4ab72"/>
+          <rect x="248" y="80" width="28" height="38" rx="12" fill="#e7c89a"/><rect x="296" y="74" width="22" height="44" rx="10" fill="#caa06a"/>
+          <rect x="90" y="168" width="24" height="40" rx="11" fill="#f0d9b0"/><rect x="132" y="172" width="28" height="36" rx="12" fill="#dcb480"/>
+          <rect x="184" y="166" width="22" height="42" rx="10" fill="#d4ab72"/><rect x="230" y="170" width="26" height="38" rx="12" fill="#caa06a"/>
+          <rect x="282" y="168" width="24" height="40" rx="11" fill="#e7c89a"/>
+        </g>
+        <rect x="0" y="452" width="800" height="148" fill="url(#ctr)"/><rect x="0" y="452" width="800" height="12" rx="4" fill="#9c6a3f"/>
+        <rect x="436" y="300" width="316" height="150" rx="16" fill="#7a4a2c"/>
+        <rect x="452" y="266" width="190" height="44" rx="16" fill="#9c6a3f"/>
+        <rect x="470" y="320" width="58" height="84" rx="14" fill="url(#mach)"/><rect x="556" y="320" width="58" height="84" rx="14" fill="url(#mach)"/>
+        <circle cx="660" cy="338" r="15" fill="#ffcf82"/><circle cx="700" cy="338" r="15" fill="#ffcf82"/>
+        <g><ellipse cx="248" cy="372" rx="50" ry="66" fill="#5b7a8c"/><circle cx="248" cy="294" r="32" fill="#ecc59c"/>
+           <path d="M218 288 q30 -40 60 0 q3 -30 -30 -32 q-33 2 -30 32z" fill="#46301f"/>
+           <path d="M210 372 q38 -16 76 0 l-4 70 q-34 10 -68 0z" fill="#6b8a9c"/><rect x="230" y="320" width="36" height="11" rx="5" fill="#fff" opacity="0.65"/></g>
+        <g><ellipse cx="74" cy="448" rx="46" ry="24" fill="#4f6b45"/>
+           <path d="M64 448 q-10 -58 2 -80 q16 34 8 80z" fill="#5f7d52"/><path d="M86 448 q14 -52 28 -66 q-8 38 -20 66z" fill="#6f8d5f"/>
+           <path d="M50 448 q-18 -40 -10 -64 q20 26 18 64z" fill="#557049"/></g>
+        <g stroke="#31200e" stroke-width="3"><line x1="430" y1="0" x2="430" y2="66"/><line x1="560" y1="0" x2="560" y2="96"/><line x1="680" y1="0" x2="680" y2="50"/></g>
+        <circle cx="430" cy="96" r="78" fill="url(#halo)"/><circle cx="680" cy="80" r="90" fill="url(#halo)"/><circle cx="560" cy="122" r="66" fill="url(#halo)"/>
+        <ellipse cx="430" cy="88" rx="38" ry="32" fill="url(#lamp)"/><ellipse cx="560" cy="116" rx="32" ry="28" fill="url(#lamp)"/><ellipse cx="680" cy="72" rx="44" ry="36" fill="url(#lamp)"/>
+        <g stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.3" fill="none">
+          <path d="M500 300 q-12 -28 5 -52"><animate attributeName="opacity" values="0;0.4;0" dur="4s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0; -4 -30; 0 -60" dur="4s" repeatCount="indefinite"/></path>
+          <path d="M592 300 q14 -28 -5 -54"><animate attributeName="opacity" values="0;0.4;0" dur="4.6s" begin="-1.5s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0; 4 -32; 0 -64" dur="4.6s" begin="-1.5s" repeatCount="indefinite"/></path>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="wash w1" aria-hidden="true"></div><div class="wash w2" aria-hidden="true"></div><div class="wash w3" aria-hidden="true"></div>
+  <div class="scene-dim" aria-hidden="true"></div>
+  <div class="paper-tex" aria-hidden="true"></div>
+  <div class="motes" id="motes" aria-hidden="true"></div>
+  <div class="orb o1" aria-hidden="true"></div><div class="orb o2" aria-hidden="true"></div><div class="orb o3" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">a view from</div>
+      <h1>The Window Pass</h1>
+      <div class="served-badge" title="Orders you've completed today">
+        <span class="ico" id="badgeCup"></span><span class="num" id="servedNum">0</span>
+        <span class="cap">served<br><small>today</small></span>
+      </div>
+    </header>
+
+    <nav class="folders" id="folders" aria-label="Order rails"></nav>
+
+    <div class="stage">
+      <section class="window">
+        <div class="pane">
+          <div class="pane-head">
+            <span class="pane-title" id="paneTitle"></span>
+            <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" id="progress"></div></div></div>
+          </div>
+          <div class="add-row">
+            <input id="entry" type="text" placeholder="Call out an order... (type any task)" autocomplete="off" maxlength="160" aria-label="New task">
+            <button class="add-btn" id="add" aria-label="Add order">ring&nbsp;it&nbsp;up</button>
+          </div>
+          <div class="counter">
+            <div class="shelf-label">Ready on the Pass</div>
+            <div class="shelf" id="shelf"></div>
+          </div>
+        </div>
+        <footer>
+          <span class="count" id="count"></span>
+          <button class="clear-done" id="clearDone">Clear the pass</button>
+        </footer>
+      </section>
+
+      <section class="board" aria-label="Order tickets">
+        <div class="board-title">— Orders Up —</div>
+        <div class="tickets" id="tickets"></div>
+      </section>
+    </div>
+
+    <p class="note" id="note"></p>
+  </main>
+
+  <aside class="pomo" id="pomo" aria-label="Pomodoro timer">
+    <div class="pomo-head" id="pomoHead" role="button" tabindex="0" aria-expanded="true">
+      <span class="ttl">☕ Focus Brew</span><span class="chev">▾</span>
+    </div>
+    <div class="pomo-phase" id="pomoPhase">Work session</div>
+    <div class="pomo-time" id="pomoTime">25:00</div>
+    <div class="pomo-btns"><button class="pomo-start" id="pomoStart">start</button><button class="pomo-reset" id="pomoReset">reset</button></div>
+    <div class="pomo-config">
+      <label>work <input type="number" id="cfgWork" min="1" max="180" value="25" aria-label="Work minutes"></label>
+      <label>break <input type="number" id="cfgBreak" min="1" max="60" value="5" aria-label="Break minutes"></label>
+    </div>
+    <div class="pomo-rounds" id="pomoRounds">round 1 of 4</div>
+  </aside>
+
+  <!-- brewed sticky popup -->
+  <div class="brew-overlay" id="brewOverlay" role="dialog" aria-modal="true" aria-labelledby="brewTitle">
+    <div class="brew-note">
+      <span class="tape" aria-hidden="true"></span>
+      <span class="bigcup" id="brewCup"></span>
+      <h2 id="brewTitle">Your coffee has<br>been brewed<br>successfully ☕</h2>
+      <p id="brewSub">Time for a little break.</p>
+      <button id="brewClose">lovely, thanks</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+  const STORAGE_KEY = "windowPass.wc.v1";
+  let canPersist = false;
+  try { const t="__p__"; localStorage.setItem(t,t); localStorage.removeItem(t); canPersist = true; } catch(e){ canPersist=false; }
+
+  const DRINKS = [
+    { name:"Latte", fill:"#cf9a5e", foam:"#f3e2c4" },{ name:"Mocha", fill:"#7a4a2c", foam:"#e9c9a0" },
+    { name:"Matcha Latte", fill:"#8aa86a", foam:"#d8e6c0" },{ name:"Cappuccino", fill:"#b9824c", foam:"#fbf1dc" },
+    { name:"Flat White", fill:"#c89a66", foam:"#f6ead2" },{ name:"Caramel Macchiato", fill:"#b07a40", foam:"#f0dab0" },
+    { name:"Espresso", fill:"#3a2114", foam:"#5e3a23" },{ name:"Chai Latte", fill:"#c08a4a", foam:"#ecd2a4" },
+    { name:"Dirty Chai", fill:"#a06a38", foam:"#e0c290" },{ name:"London Fog", fill:"#c9a878", foam:"#efe3cf" },
+    { name:"Cortado", fill:"#9a5f38", foam:"#e3c39a" },{ name:"Hot Chocolate", fill:"#5a3320", foam:"#d8a36a" },
+    { name:"Iced Latte", fill:"#caa06a", foam:"#efe0c6", iced:true },{ name:"Iced Matcha", fill:"#7fa05e", foam:"#cfe3b3", iced:true },
+    { name:"Cold Brew", fill:"#3e2719", foam:"#5a3a25", iced:true },{ name:"Iced Spanish Latte", fill:"#bd8a52", foam:"#f0ddbc", iced:true },
+    { name:"Brown Sugar Shaken Espresso", fill:"#83532e", foam:"#cda06a", iced:true },{ name:"Strawberry Matcha", fill:"#9ab36a", foam:"#f2a8b8", iced:true },
+    { name:"Iced Lavender Latte", fill:"#b6a3cf", foam:"#e8def2", iced:true },{ name:"Affogato", fill:"#4a2c19", foam:"#f3e9d6", iced:true },
+    { name:"Mocha Frappé", fill:"#6f4329", foam:"#e2c6a0", iced:true },{ name:"Iced Hojicha Latte", fill:"#a9784c", foam:"#e6cfa8", iced:true },
+    { name:"Butterscotch Cold Brew", fill:"#9c6a2e", foam:"#e8c97e", iced:true },{ name:"Iced Ube Latte", fill:"#8c6fc0", foam:"#d8c8ee", iced:true }
+  ];
+  const randomDrink = () => Math.floor(Math.random()*DRINKS.length);
+  function shade(hex, amt){ const n=parseInt(hex.slice(1),16); let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;
+    r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b)); return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+
+  // soft painted cup — layered translucent washes, feathered, no hard outline
+  let gid=0;
+  function cupSVG(d){
+    const id=++gid, gA="ga"+id, gB="gb"+id;
+    if(d.iced){
+      return '<svg viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        +'<defs><linearGradient id="'+gA+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shade(d.fill,20)+'"/><stop offset="1" stop-color="'+shade(d.fill,-22)+'"/></linearGradient></defs>'
+        +'<path d="M11 15 h26 l-3.6 35 a3 3 0 0 1 -3 3 h-12.8 a3 3 0 0 1 -3 -3 Z" fill="'+d.foam+'" opacity="0.85"/>'
+        +'<path d="M12.5 24 h23 l-2.8 26 a3 3 0 0 1 -3 3 h-11.4 a3 3 0 0 1 -3 -3 Z" fill="url(#'+gA+')" opacity="0.9"/>'
+        +'<path d="M14.5 33 h19 l-1.6 15 a2 2 0 0 1 -2 2 h-11.8 a2 2 0 0 1 -2 -2 Z" fill="'+shade(d.fill,-26)+'" opacity="0.45"/>'
+        +'<rect x="13.5" y="19" width="6" height="5" rx="2.4" fill="#fff" opacity="0.4"/><rect x="22" y="27" width="5" height="4" rx="2" fill="#fff" opacity="0.28"/>'
+        +'<rect x="26" y="3" width="3.6" height="35" rx="1.8" fill="#e8746b" opacity="0.85" transform="rotate(12 27 20)"/>'
+        +'<ellipse cx="24" cy="15" rx="13" ry="3.4" fill="#fff" opacity="0.28"/></svg>';
+    }
+    return '<svg viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg">'
+      +'<defs><linearGradient id="'+gB+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+shade(d.fill,22)+'"/><stop offset="0.6" stop-color="'+d.fill+'"/><stop offset="1" stop-color="'+shade(d.fill,-24)+'"/></linearGradient></defs>'
+      +'<path class="steam-c" d="M18 9 q4 -7 8 0 q4 7 0 11" stroke="#fff" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round"><animate attributeName="opacity" values="0.2;0.6;0.2" dur="3s" repeatCount="indefinite"/></path>'
+      +'<path class="steam-c" d="M27 6 q4 -7 8 0 q4 7 0 11" stroke="#fff" stroke-opacity="0.34" stroke-width="2.4" stroke-linecap="round"><animate attributeName="opacity" values="0.15;0.5;0.15" dur="3.6s" begin="-1s" repeatCount="indefinite"/></path>'
+      +'<path d="M10 22 h26 v16 a9 9 0 0 1 -9 9 h-8 a9 9 0 0 1 -9 -9 Z" fill="url(#'+gB+')" opacity="0.92"/>'
+      +'<path d="M10 22 h9 v16 a9 9 0 0 0 4 7.5 h-4 a9 9 0 0 1 -9 -9 Z" fill="#fff" opacity="0.12"/>'
+      +'<ellipse cx="23" cy="22" rx="13" ry="3.8" fill="'+d.foam+'" opacity="0.92"/>'
+      +'<ellipse cx="23" cy="21.4" rx="9" ry="1.9" fill="#fff" opacity="0.3"/>'
+      +'<path d="M36 26 q10 0 10 7.5 q0 7.5 -10 7.5" stroke="'+d.fill+'" stroke-width="3.6" fill="none" opacity="0.85"/></svg>';
+  }
+
+  const todayKey = () => new Date().toISOString().slice(0,10);
+  let state = { folders: [], activeId: null, seq: 1, servedDate: todayKey(), servedToday: 0 };
+  function save(){ if(!canPersist) return; try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+  function load(){ if(canPersist){ try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw){ state=JSON.parse(raw); } }catch(e){} }
+    if(!state.folders || !state.folders.length){ state={ seq:2, activeId:1, folders:[{id:1,name:"Morning Rush",tasks:[]}], servedDate:todayKey(), servedToday:0 }; }
+    rollover(); }
+  function rollover(){ if(state.servedDate!==todayKey()){ state.servedDate=todayKey(); state.servedToday=0; save(); } }
+
+  const $=id=>document.getElementById(id);
+  const foldersEl=$("folders"),ticketsEl=$("tickets"),shelfEl=$("shelf"),entryEl=$("entry"),addEl=$("add"),
+        countEl=$("count"),clearEl=$("clearDone"),titleEl=$("paneTitle"),progEl=$("progress"),noteEl=$("note"),servedNumEl=$("servedNum");
+  $("badgeCup").innerHTML = cupSVG(DRINKS[0]);
+  noteEl.textContent = canPersist ? "Your orders are saved automatically on this device."
+    : "Orders live here while the window is open. Download the file and open it in your browser to keep them day to day.";
+
+  const motesEl=$("motes");
+  for(let i=0;i<14;i++){ const m=document.createElement("div"); m.className="mote";
+    m.style.left=(Math.random()*100)+"%"; m.style.bottom=(Math.random()*40)+"%";
+    m.style.animationDuration=(12+Math.random()*16)+"s"; m.style.animationDelay=(-Math.random()*20)+"s"; m.style.opacity=0.3+Math.random()*0.5; motesEl.appendChild(m); }
+
+  const activeFolder = () => state.folders.find(f=>f.id===state.activeId) || state.folders[0];
+  function addFolder(){ const name=prompt("Name this order rail:","New rail"); if(name===null) return;
+    const id=state.seq++; state.folders.push({id,name:(name.trim()||"Untitled"),tasks:[]}); state.activeId=id; save(); renderAll(); }
+  function deleteFolder(id){ const f=state.folders.find(f=>f.id===id); if(!f) return;
+    if(f.tasks.length && !confirm('Clear the "'+f.name+'" rail and its '+f.tasks.length+' order(s)?')) return;
+    state.folders=state.folders.filter(f=>f.id!==id);
+    if(!state.folders.length){ const nid=state.seq++; state.folders.push({id:nid,name:"Morning Rush",tasks:[]}); state.activeId=nid; }
+    else if(state.activeId===id){ state.activeId=state.folders[0].id; } save(); renderAll(); }
+  function switchFolder(id){ state.activeId=id; save(); renderAll(); }
+
+  function addTask(){ const text=entryEl.value.trim(); if(!text){ entryEl.focus(); return; }
+    activeFolder().tasks.push({ id:state.seq++, text, done:false, drink:randomDrink() }); entryEl.value=""; entryEl.focus(); save(); renderTasks(); }
+  function toggleTask(id){ rollover(); const t=activeFolder().tasks.find(t=>t.id===id); if(t){ const b=!t.done; t.done=b; if(b) state.servedToday++; else state.servedToday=Math.max(0,state.servedToday-1); } save(); renderTasks(); }
+  function removeTask(id){ const f=activeFolder(); f.tasks=f.tasks.filter(t=>t.id!==id); save(); renderTasks(); }
+  function editTask(id,txt){ const t=activeFolder().tasks.find(t=>t.id===id); if(t){ const c=txt.trim(); if(c) t.text=c; } save(); renderTasks(); }
+
+  function renderFolders(){ foldersEl.innerHTML="";
+    state.folders.forEach(f=>{ const remaining=f.tasks.filter(t=>!t.done).length;
+      const tab=document.createElement("button"); tab.className="folder-tab"+(f.id===state.activeId?" active":"");
+      tab.setAttribute("aria-pressed", f.id===state.activeId?"true":"false");
+      const dot=document.createElement("span"); dot.className="dot";
+      const name=document.createElement("span"); name.textContent=f.name;
+      const cnt=document.createElement("span"); cnt.className="fcount"; cnt.textContent=remaining||"";
+      const del=document.createElement("span"); del.className="fdel"; del.textContent="✕"; del.setAttribute("role","button"); del.setAttribute("aria-label","Delete rail "+f.name);
+      del.addEventListener("click",e=>{ e.stopPropagation(); deleteFolder(f.id); });
+      tab.append(dot,name,cnt,del); tab.addEventListener("click",()=>switchFolder(f.id)); foldersEl.appendChild(tab); });
+    const addBtn=document.createElement("button"); addBtn.className="folder-add"; addBtn.textContent="+ rail"; addBtn.setAttribute("aria-label","Add order rail");
+    addBtn.addEventListener("click",addFolder); foldersEl.appendChild(addBtn); }
+
+  function renderTasks(){ const f=activeFolder(); titleEl.textContent=f.name; ticketsEl.innerHTML=""; shelfEl.innerHTML="";
+    const pending=f.tasks.filter(t=>!t.done), done=f.tasks.filter(t=>t.done);
+    if(!pending.length){ const e=document.createElement("div"); e.className="empty"; e.textContent="No orders up. Ring one in."; ticketsEl.appendChild(e); }
+    else pending.forEach(t=>{ const d=DRINKS[t.drink%DRINKS.length];
+      const card=document.createElement("div"); card.className="ticket";
+      const pin=document.createElement("span"); pin.className="pinhead";
+      const no=document.createElement("div"); no.className="order-no"; no.textContent="Order #"+String(t.id).padStart(3,"0");
+      const drink=document.createElement("div"); drink.className="drink"; drink.innerHTML='<span class="mini">'+cupSVG(d)+'</span>'+d.name;
+      const txt=document.createElement("div"); txt.className="task-text"; txt.textContent=t.text; txt.title="Double-click to edit";
+      txt.addEventListener("dblclick",()=>beginEdit(card,txt,t));
+      const row2=document.createElement("div"); row2.className="row2";
+      const ready=document.createElement("button"); ready.className="ready-btn"; ready.textContent="mark ready"; ready.setAttribute("aria-label","Mark ready: "+t.text);
+      ready.addEventListener("click",()=>toggleTask(t.id));
+      const del=document.createElement("button"); del.className="del"; del.textContent="✕"; del.setAttribute("aria-label","Cancel order: "+t.text);
+      del.addEventListener("click",()=>removeTask(t.id));
+      row2.append(ready,del); card.append(pin,no,drink,txt,row2); ticketsEl.appendChild(card); });
+
+    if(!done.length){ const e=document.createElement("div"); e.className="shelf-empty"; e.textContent="The pass is clear."; shelfEl.appendChild(e); }
+    else done.forEach(t=>{ const d=DRINKS[t.drink%DRINKS.length];
+      const cup=document.createElement("div"); cup.className="cup-done"; cup.title=t.text;
+      cup.innerHTML='<span class="cupwrap">'+cupSVG(d)+'</span><span class="cap">'+d.name+'</span>';
+      const undo=document.createElement("button"); undo.className="undo"; undo.textContent="↺"; undo.setAttribute("aria-label","Send back: "+t.text);
+      undo.addEventListener("click",()=>toggleTask(t.id)); cup.appendChild(undo); shelfEl.appendChild(cup); });
+
+    const total=f.tasks.length, left=pending.length;
+    countEl.textContent = total===0?"":(left===0?"all orders served":left+(left===1?" order working":" orders working"));
+    progEl.style.width = total===0?"0%":Math.round(((total-left)/total)*100)+"%";
+    servedNumEl.textContent = state.servedToday; renderFolders(); }
+
+  function beginEdit(card,txt,task){ const input=document.createElement("input"); input.className="label-edit"; input.type="text"; input.value=task.text; input.maxLength=160;
+    card.replaceChild(input,txt); input.focus(); input.select();
+    input.addEventListener("blur",()=>editTask(task.id,input.value));
+    input.addEventListener("keydown",e=>{ if(e.key==="Enter") input.blur(); if(e.key==="Escape"){ input.value=task.text; input.blur(); } }); }
+
+  function renderAll(){ renderFolders(); renderTasks(); }
+  addEl.addEventListener("click",addTask);
+  entryEl.addEventListener("keydown",e=>{ if(e.key==="Enter") addTask(); });
+  clearEl.addEventListener("click",()=>{ const f=activeFolder(); f.tasks=f.tasks.filter(t=>!t.done); save(); renderTasks(); });
+
+  // ===== Pomodoro: user-defined work/break minutes, 4 rounds =====
+  let WORK=25*60, BREAK=5*60; const ROUNDS=4;
+  let pomoPhase="work", pomoRound=1, pomoLeft=WORK, pomoRunning=false, pomoTick=null;
+  const pTime=$("pomoTime"),pPhase=$("pomoPhase"),pStart=$("pomoStart"),pReset=$("pomoReset"),pRounds=$("pomoRounds"),pomoEl=$("pomo"),pomoHead=$("pomoHead");
+  const cfgWork=$("cfgWork"),cfgBreak=$("cfgBreak");
+  const brewOverlay=$("brewOverlay"),brewClose=$("brewClose"),brewTitle=$("brewTitle"),brewSub=$("brewSub"),brewCup=$("brewCup");
+  brewCup.innerHTML = cupSVG(DRINKS[0]);
+
+  function clampMin(v,lo,hi){ v=parseInt(v,10); if(isNaN(v)) v=lo; return Math.max(lo,Math.min(hi,v)); }
+  function readConfig(){ WORK=clampMin(cfgWork.value,1,180)*60; BREAK=clampMin(cfgBreak.value,1,60)*60; }
+  function fmt(s){ const m=Math.floor(s/60),ss=s%60; return String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"); }
+  function paintPomo(){ pTime.textContent=fmt(pomoLeft); pPhase.textContent=pomoPhase==="work"?"Work session":(pomoPhase==="long"?"Long break":"Short break");
+    pRounds.textContent="round "+pomoRound+" of "+ROUNDS; pStart.textContent=pomoRunning?"pause":"start"; }
+
+  function showBrew(finishedPhase){
+    brewCup.innerHTML = cupSVG(DRINKS[Math.floor(Math.random()*DRINKS.length)]);
+    if(finishedPhase==="work"){ brewTitle.innerHTML="Your coffee has<br>been brewed<br>successfully ☕"; brewSub.textContent="Time for a little break."; }
+    else { brewTitle.innerHTML="Break's over —<br>back to the<br>counter ☕"; brewSub.textContent="A fresh work session awaits."; }
+    brewOverlay.classList.add("show"); brewClose.focus();
+    try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(), g=a.createGain();
+      o.connect(g); g.connect(a.destination); o.frequency.value=660; g.gain.setValueAtTime(0.0001,a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.18,a.currentTime+0.02); g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);
+      o.start(); o.stop(a.currentTime+0.5); }catch(e){}
+  }
+  function closeBrew(){ brewOverlay.classList.remove("show"); }
+  brewClose.addEventListener("click",closeBrew);
+  brewOverlay.addEventListener("click",e=>{ if(e.target===brewOverlay) closeBrew(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape" && brewOverlay.classList.contains("show")) closeBrew(); });
+
+  function nextPhase(){ const finished=pomoPhase;
+    if(pomoPhase==="work"){ if(pomoRound>=ROUNDS){ pomoPhase="long"; pomoLeft=BREAK*3; } else { pomoPhase="break"; pomoLeft=BREAK; } }
+    else { if(pomoPhase==="long"){ pomoRound=1; } else { pomoRound++; } pomoPhase="work"; pomoLeft=WORK; }
+    pomoRunning=false; clearInterval(pomoTick); paintPomo(); showBrew(finished); }
+  function startPause(){ if(pomoRunning){ pomoRunning=false; clearInterval(pomoTick); }
+    else { pomoRunning=true; pomoTick=setInterval(()=>{ pomoLeft--; if(pomoLeft<=0){ nextPhase(); return; } paintPomo(); },1000); } paintPomo(); }
+  function resetPomo(){ pomoRunning=false; clearInterval(pomoTick); readConfig(); pomoPhase="work"; pomoRound=1; pomoLeft=WORK; paintPomo(); }
+  pStart.addEventListener("click",startPause); pReset.addEventListener("click",resetPomo);
+  // editing minutes while idle updates the live clock immediately
+  function onConfigChange(){ readConfig(); if(!pomoRunning){ if(pomoPhase==="work") pomoLeft=WORK; else if(pomoPhase==="break") pomoLeft=BREAK; else pomoLeft=BREAK*3; paintPomo(); } }
+  cfgWork.addEventListener("change",onConfigChange); cfgBreak.addEventListener("change",onConfigChange);
+  cfgWork.addEventListener("click",e=>e.stopPropagation()); cfgBreak.addEventListener("click",e=>e.stopPropagation());
+  function toggleCollapse(){ pomoEl.classList.toggle("collapsed"); pomoHead.setAttribute("aria-expanded", pomoEl.classList.contains("collapsed")?"false":"true"); }
+  pomoHead.addEventListener("click",toggleCollapse);
+  pomoHead.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggleCollapse(); } });
+  readConfig(); pomoLeft=WORK; paintPomo();
+
+  load();
+  if(!state.activeId && state.folders.length) state.activeId=state.folders[0].id;
+  renderAll();
+})();
+</script>
+</body>
+</html>
